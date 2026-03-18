@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard Dipendente</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="from-box active">
+        <h2>Eventi Disponibili</h2>
+        <div id="eventi-list"></div>
+        <button onclick="logout()" style="margin-top: 20px">Logout</button>
+        <p id="message" style="color: red; font-size: 14px"></p>
+      </div>
+    </div>
+
+    <script>
+      const token = localStorage.getItem("token");
+      if (!token) {
+        window.location.href = "login.html";
+      }
+
+      async function fetchEventi() {
+        const message = document.getElementById("message");
+        message.textContent = "";
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/eventi/index.php",
+            {
+              method: "GET",
+              headers: {
+                Authorization: "Bearer " + token,
+              },
+            },
+          );
+          const data = await response.json();
+          const eventiList = document.getElementById("eventi-list");
+          eventiList.innerHTML = "";
+
+          if (!response.ok) {
+            message.textContent = data.message;
+            return;
+          }
+
+          if (data.eventi.length === 0) {
+            eventiList.innerHTML = "<p>Nessun evento disponibile</p>";
+            return;
+          }
+
+          data.eventi.forEach((evento) => {
+            const div = document.createElement("div");
+            div.style.border = "1px solid #ccc";
+            div.style.padding = "10px";
+            div.style.marginBottom = "10px";
+            div.style.borderRadius = "6px";
+            div.innerHTML = `
+                <h3>${evento.titolo}</h3>
+                <p>${evento.descrizione}</p>
+                <p>Data: ${evento.data}</p>
+                <button onclick="subscribe(${evento.id})">Iscriviti</button>
+                <button onclick="unsubscribe(${evento.id})" style="width: 100%; padding: 12px; margin-top: 10px; background-color: #dc3545; border-radius: 6px; border: none; outline: none; font-size: 16px; color: #fff; cursor: pointer;">Annulla iscrizione</button>
+            `;
+            eventiList.appendChild(div);
+          });
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function subscribe(evento_id) {
+        const message = document.getElementById("message");
+        message.textContent = "";
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/iscrizioni/subscribe.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ evento_id }),
+            },
+          );
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function unsubscribe(evento_id) {
+        const message = document.getElementById("message");
+        message.textContent = "";
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/iscrizioni/unsubscribe.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ evento_id }),
+            },
+          );
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("ruolo");
+        window.location.href = "login.html";
+      }
+
+      fetchEventi();
+    </script>
+  </body>
+</html>

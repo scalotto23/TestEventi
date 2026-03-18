@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Statistiche Eventi Passati</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="from-box active">
+        <h2>Statistiche Eventi Passati</h2>
+        <div id="stats-container"></div>
+        <button
+          onclick="window.location.href = 'dashboard_organizzatore.html'"
+          style="margin-top: 20px; background-color: #007bff"
+        >
+          Torna alla Dashboard
+        </button>
+      </div>
+    </div>
+
+    <script>
+      // --- Dati fittizi per test ---
+      const eventiPassati = [
+        {
+          id: 1,
+          titolo: "Formazione PHP Base",
+          data: "2026-03-01",
+          iscritti: 10,
+          checkin: 8,
+        },
+        {
+          id: 2,
+          titolo: "Team Building",
+          data: "2026-03-05",
+          iscritti: 15,
+          checkin: 12,
+        },
+        {
+          id: 3,
+          titolo: "Corso Frontend HTML/CSS",
+          data: "2026-03-10",
+          iscritti: 20,
+          checkin: 18,
+        },
+      ];
+
+      function loadStats() {
+        const container = document.getElementById("stats-container");
+
+        if (eventiPassati.length === 0) {
+          container.innerHTML = "<p>Nessun evento passato trovato</p>";
+          return;
+        }
+
+        let html = `<table border="1" cellpadding="10" style="width:100%; text-align:center;">
+                    <thead>
+                        <tr>
+                            <th>Titolo</th>
+                            <th>Data</th>
+                            <th>Iscritti</th>
+                            <th>Check-in</th>
+                            <th>% Partecipazione</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+        eventiPassati.forEach((ev) => {
+          const percent =
+            ev.iscritti > 0 ? ((ev.checkin / ev.iscritti) * 100).toFixed(2) : 0;
+          html += `<tr>
+                    <td>${ev.titolo}</td>
+                    <td>${ev.data}</td>
+                    <td>${ev.iscritti}</td>
+                    <td>${ev.checkin}</td>
+                    <td>${percent}%</td>
+                 </tr>`;
+        });
+
+        html += `</tbody></table>`;
+        container.innerHTML = html;
+      }
+
+      // Carica subito le statistiche
+      loadStats();
+    </script>
+  </body>
+</html>

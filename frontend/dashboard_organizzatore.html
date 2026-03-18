@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dashboard Organizzatore</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="from-box active">
+        <h2>Gestione Eventi</h2>
+        <div id="eventi-list"></div>
+
+        <h3 style="margin-top: 20px">Crea Nuovo Evento</h3>
+        <input type="text" id="nuovo-titolo" placeholder="Titolo" />
+        <input type="date" id="nuovo-data" />
+        <input type="text" id="nuovo-descrizione" placeholder="Descrizione" />
+        <button onclick="createEvento()">Crea Evento</button>
+        <button
+          onclick="window.location.href = 'stats.html'"
+          style="margin-top: 20px; background-color: #17a2b8"
+        >
+          Statistiche Eventi Passati
+        </button>
+
+        <button onclick="logout()" style="margin-top: 20px">Logout</button>
+        <p id="message" style="color: red; font-size: 14px"></p>
+      </div>
+    </div>
+
+    <script>
+      const token = localStorage.getItem("token");
+      const ruolo = localStorage.getItem("ruolo");
+      if (!token || ruolo !== "organizzatore") {
+        window.location.href = "login.html";
+      }
+
+      async function fetchEventi() {
+        const message = document.getElementById("message");
+        message.textContent = "";
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/eventi/index.php",
+            {
+              method: "GET",
+              headers: {
+                Authorization: "Bearer " + token,
+              },
+            },
+          );
+          const data = await response.json();
+          const eventiList = document.getElementById("eventi-list");
+          eventiList.innerHTML = "";
+
+          if (!response.ok) {
+            message.textContent = data.message;
+            return;
+          }
+
+          if (data.eventi.length === 0) {
+            eventiList.innerHTML = "<p>Nessun evento disponibile</p>";
+            return;
+          }
+
+          data.eventi.forEach((evento) => {
+            const div = document.createElement("div");
+            div.style.border = "1px solid #ccc";
+            div.style.padding = "10px";
+            div.style.marginBottom = "10px";
+            div.style.borderRadius = "6px";
+            div.innerHTML = `
+                <h3>${evento.titolo}</h3>
+                <p>${evento.descrizione}</p>
+                <p>Data: ${evento.data}</p>
+                <button onclick="updateEvento(${evento.id})">Modifica</button>
+                <button onclick="deleteEvento(${evento.id})" style="width: 100%; padding: 12px; margin-top: 10px; background-color: #dc3545; border-radius: 6px; border: none; outline: none; font-size: 16px; color: #fff; cursor: pointer;">Elimina</button>
+                <button onclick="checkin(${evento.id})" style="width: 100%; padding: 12px;margin-top: 10px; background-color: #28a745; border-radius: 6px; border: none; outline: none; font-size: 16px; color: #fff; cursor: pointer;">Check-in</button>
+            `;
+            eventiList.appendChild(div);
+          });
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function createEvento() {
+        const titolo = document.getElementById("nuovo-titolo").value;
+        const dataEvento = document.getElementById("nuovo-data").value;
+        const descrizione = document.getElementById("nuovo-descrizione").value;
+        const message = document.getElementById("message");
+        message.textContent = "";
+
+        if (!titolo || !dataEvento || !descrizione) {
+          message.textContent = "Compila tutti i campi";
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/eventi/create.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ titolo, data: dataEvento, descrizione }),
+            },
+          );
+
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+            fetchEventi();
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function updateEvento(id) {
+        const nuovoTitolo = prompt("Nuovo titolo:");
+        const nuovaData = prompt("Nuova data (YYYY-MM-DD):");
+        const nuovaDescrizione = prompt("Nuova descrizione:");
+
+        const message = document.getElementById("message");
+        message.textContent = "";
+
+        if (!nuovoTitolo && !nuovaData && !nuovaDescrizione) {
+          return; // niente da aggiornare
+        }
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/eventi/update.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({
+                id,
+                titolo: nuovoTitolo || undefined,
+                data: nuovaData || undefined,
+                descrizione: nuovaDescrizione || undefined,
+              }),
+            },
+          );
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+            fetchEventi();
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function deleteEvento(id) {
+        if (!confirm("Sei sicuro di voler eliminare questo evento?")) return;
+
+        const message = document.getElementById("message");
+        message.textContent = "";
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/eventi/delete.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ id }),
+            },
+          );
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+            fetchEventi();
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function checkin(evento_id) {
+        const utenteId = prompt("Inserisci l'ID dell'utente per il check-in:");
+        if (!utenteId) return;
+
+        const message = document.getElementById("message");
+        message.textContent = "";
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/checkin/checkin.php",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + token,
+              },
+              body: JSON.stringify({ evento_id, utente_id: utenteId }),
+            },
+          );
+          const data = await response.json();
+          if (response.ok) {
+            alert(data.message);
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+
+      async function loadStats() {
+        const giorno = document.getElementById("filter-giorno").value;
+        const container = document.getElementById("stats-container");
+        container.innerHTML = "<p>Caricamento...</p>";
+
+        if (!giorno) {
+          container.innerHTML = "<p>Seleziona una data</p>";
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            `http://localhost/eventi/backend/eventi/stats.php?giorno=${giorno}`,
+            {
+              headers: { Authorization: "Bearer " + token },
+            },
+          );
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            container.innerHTML = `<p style="color:red">${data.message}</p>`;
+            return;
+          }
+
+          if (data.eventi.length === 0) {
+            container.innerHTML = "<p>Nessun evento trovato in questa data</p>";
+            return;
+          }
+
+          let html = `<table border="1" cellpadding="10" style="width:100%; text-align:center;">
+                        <thead>
+                            <tr>
+                                <th>Titolo</th>
+                                <th>Data</th>
+                                <th>Iscritti</th>
+                                <th>Check-in</th>
+                                <th>% Partecipazione</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+          data.eventi.forEach((ev) => {
+            const percent =
+              ev.iscritti > 0
+                ? ((ev.checkin / ev.iscritti) * 100).toFixed(2)
+                : 0;
+            html += `<tr>
+                        <td>${ev.titolo}</td>
+                        <td>${ev.data}</td>
+                        <td>${ev.iscritti}</td>
+                        <td>${ev.checkin}</td>
+                        <td>${percent}%</td>
+                     </tr>`;
+          });
+
+          html += `</tbody></table>`;
+          container.innerHTML = html;
+        } catch (err) {
+          container.innerHTML =
+            "<p style='color:red'>Errore di connessione</p>";
+        }
+      }
+
+      function logout() {
+        localStorage.removeItem("token");
+        localStorage.removeItem("ruolo");
+        window.location.href = "login.html";
+      }
+
+      // Carica eventi al caricamento della pagina
+      fetchEventi();
+    </script>
+  </body>
+</html>

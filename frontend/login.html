@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Login - Formazione Aziendale</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="login-box">
+      <h2>Login</h2>
+      <div class="container">
+        <div class="login-form">
+          <input type="email" id="email" placeholder="Email" />
+          <input type="password" id="password" placeholder="Password" />
+          <button onclick="login()">Accedi</button>
+          <p href="register.html" class="link"></p>
+            Non hai un account? <a href="register.html">Registrati</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      async function login() {
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const message = document.getElementById("message");
+
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/utenti/login.php",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email, password }),
+            },
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            // Salva token e ruolo nel localStorage
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("ruolo", data.utente.ruolo);
+
+            // Reindirizza in base al ruolo
+            if (data.utente.ruolo === "organizzatore") {
+              window.location.href = "dashboard_organizzatore.html";
+            } else {
+              window.location.href = "dashboard_dipendente.html";
+            }
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+    </script>
+  </body>
+</html>

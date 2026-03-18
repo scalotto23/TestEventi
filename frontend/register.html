@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Registrazione - Formazione Aziendale</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div>
+        <h2>Registrati</h2>
+        <input type="text" id="nome" placeholder="Nome" />
+        <input type="text" id="cognome" placeholder="Cognome" />
+        <input type="email" id="email" placeholder="Email" />
+        <input type="password" id="password" placeholder="Password" />
+        <select
+          id="ruolo"
+          style="
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+          "
+        >
+          <option value="">Seleziona ruolo</option>
+          <option value="dipendente">Dipendente</option>
+          <option value="organizzatore">Organizzatore</option>
+        </select>
+        <button onclick="register()">Registrati</button>
+        <p>Hai già un account? <a href="login.html">Accedi</a></p>
+        <p id="message" style="color: red; font-size: 14px"></p>
+      </div>
+    </div>
+
+    <script>
+      async function register() {
+        const nome = document.getElementById("nome").value;
+        const cognome = document.getElementById("cognome").value;
+        const email = document.getElementById("email").value;
+        const password = document.getElementById("password").value;
+        const ruolo = document.getElementById("ruolo").value;
+        const message = document.getElementById("message");
+
+        message.textContent = "";
+
+        if (!nome || !cognome || !email || !password || !ruolo) {
+          message.textContent = "Compila tutti i campi";
+          return;
+        }
+
+        try {
+          const response = await fetch(
+            "http://localhost/eventi/backend/utenti/register.php",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ nome, cognome, email, password, ruolo }),
+            },
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            // Salva token e ruolo nel localStorage
+            localStorage.setItem("token", data.token);
+            localStorage.setItem("ruolo", ruolo);
+
+            // Reindirizza in base al ruolo
+            if (ruolo === "organizzatore") {
+              window.location.href = "dashboard_organizzatore.html";
+            } else {
+              window.location.href = "dashboard_dipendente.html";
+            }
+          } else {
+            message.textContent = data.message;
+          }
+        } catch (error) {
+          message.textContent = "Errore di connessione";
+        }
+      }
+    </script>
+  </body>
+</html>
